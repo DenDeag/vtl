@@ -74,13 +74,13 @@ function App() {
       audioRef.current = new Audio('/music/background.mp3')
       audioRef.current.loop = true
       audioRef.current.volume = 0.3
-    }
-
-    if (hasStarted && !isMusicPlaying) {
+      
+      // Try to autoplay on mount
       audioRef.current.play().then(() => {
         setIsMusicPlaying(true)
       }).catch((error) => {
-        console.log('Auto-play prevented:', error)
+        console.log('Auto-play prevented on load:', error)
+        // Will try again when user interacts (clicks "Bắt đầu" button)
       })
     }
 
@@ -89,7 +89,18 @@ function App() {
         audioRef.current.pause()
       }
     }
-  }, [hasStarted])
+  }, [])
+
+  // Ensure music plays after user interaction
+  useEffect(() => {
+    if (hasStarted && audioRef.current && !isMusicPlaying) {
+      audioRef.current.play().then(() => {
+        setIsMusicPlaying(true)
+      }).catch((error) => {
+        console.log('Auto-play prevented:', error)
+      })
+    }
+  }, [hasStarted, isMusicPlaying])
 
   useEffect(() => {
     if (photos.length < 2 || !hasStarted || !imagesLoaded) {
