@@ -28,7 +28,33 @@ function App() {
   const [showModal, setShowModal] = useState(false)
   const [showEnvelopes, setShowEnvelopes] = useState(false)
   const [isMusicPlaying, setIsMusicPlaying] = useState(false)
+  const [imagesLoaded, setImagesLoaded] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+
+  // Preload all images before starting carousel
+  useEffect(() => {
+    if (photos.length === 0) return
+
+    let loadedCount = 0
+    const imagePromises = photos.map((src) => {
+      return new Promise<void>((resolve) => {
+        const img = new Image()
+        img.onload = () => {
+          loadedCount++
+          resolve()
+        }
+        img.onerror = () => {
+          loadedCount++
+          resolve() // Continue even if image fails
+        }
+        img.src = src
+      })
+    })
+
+    Promise.all(imagePromises).then(() => {
+      setImagesLoaded(true)
+    })
+  }, [photos])
 
   useEffect(() => {
     if (!isLoading) {
@@ -66,7 +92,7 @@ function App() {
   }, [hasStarted])
 
   useEffect(() => {
-    if (photos.length < 2 || !hasStarted) {
+    if (photos.length < 2 || !hasStarted || !imagesLoaded) {
       return
     }
 
@@ -82,7 +108,7 @@ function App() {
     }, 4500)
 
     return () => window.clearInterval(id)
-  }, [photos.length, hasStarted, hasCompletedCycle])
+  }, [photos.length, hasStarted, hasCompletedCycle, imagesLoaded])
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev - 1 + photos.length) % photos.length)
@@ -128,7 +154,6 @@ function App() {
     }
   }
 
-  const activePhoto = photos[currentIndex]
   const sliderPosition = photos.length > 0 ? ((currentIndex + 0.5) * (100 / photos.length)) : 50
 
   if (!hasStarted && !isLoading) {
@@ -301,11 +326,25 @@ function App() {
                   </span>
                 )}
                 <figure className="card__photo">
-                  <img
-                    key={activePhoto}
-                    src={activePhoto}
-                    alt={`Gallery photo ${currentIndex + 1}`}
-                  />
+                  {photos.map((photo, idx) => (
+                    <img
+                      key={photo}
+                      src={photo}
+                      alt={`Gallery photo ${idx + 1}`}
+                      className={idx === currentIndex ? 'active' : ''}
+                      style={{
+                        position: idx === currentIndex ? 'relative' : 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        opacity: idx === currentIndex ? 1 : 0,
+                        transition: 'opacity 0.5s ease-in-out',
+                        pointerEvents: idx === currentIndex ? 'auto' : 'none'
+                      }}
+                    />
+                  ))}
                 </figure>
                 {photos.length > 1 ? (
                   <button className="card__nav" onClick={handleNext} aria-label="Next photo">
@@ -356,3 +395,4 @@ function App() {
 }
 
 export default App
+
